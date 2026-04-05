@@ -7,7 +7,9 @@ import { AnnotationCanvas } from "./AnnotationCanvas"
 export function ScreenShareView() {
   const videoRef = useRef<HTMLVideoElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
-  const { isSharing } = useSelector((state: RootState) => state.screenShare)
+  const isSharing = useSelector(
+    (state: RootState) => state.screenShare.isSharing
+  )
 
   useEffect(() => {
     const video = videoRef.current

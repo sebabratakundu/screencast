@@ -1,6 +1,12 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit"
 
-export type DrawingTool = "pen" | "highlighter" | "eraser"
+export const TOOL = {
+  PEN: "pen",
+  HIGHLIGHTER: "highlighter",
+  ERASER: "eraser",
+} as const
+
+export type DrawingTool = (typeof TOOL)[keyof typeof TOOL]
 
 export interface AnnotationState {
   tool: DrawingTool
@@ -10,7 +16,7 @@ export interface AnnotationState {
 }
 
 const initialState: AnnotationState = {
-  tool: "pen",
+  tool: TOOL.PEN,
   color: "#ff0000",
   strokeWidth: 3,
   isAnnotating: false,
@@ -38,7 +44,12 @@ const annotationSlice = createSlice({
   },
 })
 
-export const { setTool, setColor, setStrokeWidth, toggleAnnotating, setAnnotating } =
-  annotationSlice.actions
+export const {
+  setTool,
+  setColor,
+  setStrokeWidth,
+  toggleAnnotating,
+  setAnnotating,
+} = annotationSlice.actions
 
 export default annotationSlice.reducer
