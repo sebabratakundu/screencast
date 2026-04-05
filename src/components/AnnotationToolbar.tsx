@@ -1,6 +1,6 @@
 import { useSelector, useDispatch } from "react-redux"
 import type { RootState } from "@/store"
-import { toggleAnnotating } from "@/store/annotationSlice"
+import { toggleAnnotating, clearAnnotations } from "@/store/annotationSlice"
 import { startScreenShare, stopScreenShare } from "@/store/screenShareSlice"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
@@ -38,10 +38,7 @@ export function AnnotationToolbar() {
   }
 
   const handleClearAll = () => {
-    const clearFn = (
-      window as unknown as Record<string, (() => void) | undefined>
-    ).__clearAnnotationCanvas
-    clearFn?.()
+    dispatch(clearAnnotations())
   }
 
   return (

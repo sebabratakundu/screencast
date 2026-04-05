@@ -1,6 +1,10 @@
 import { useRef, useEffect, useCallback } from "react"
 import { useSelector } from "react-redux"
 import type { RootState } from "@/store"
+import {
+  registerClearCanvas,
+  unregisterClearCanvas,
+} from "@/store/annotationSaga"
 import { useCanvasDrawing } from "@/hooks/useCanvasDrawing"
 import { cn } from "@/lib/utils"
 
@@ -14,11 +18,12 @@ export function AnnotationCanvas({
   containerRef,
 }: AnnotationCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const offscreenRef = useRef<HTMLCanvasElement | null>(null)
+  const backingRef = useRef<HTMLCanvasElement | null>(null)
+  const backingSize = useRef({ width: 0, height: 0 })
   const isAnnotating = useSelector(
     (state: RootState) => state.annotation.isAnnotating
   )
-  const { clearCanvas } = useCanvasDrawing(canvasRef)
+  const { clearCanvas } = useCanvasDrawing(canvasRef, backingRef)
 
   const syncCanvasSize = useCallback(() => {
     const canvas = canvasRef.current
@@ -38,35 +43,22 @@ export function AnnotationCanvas({
     let displayHeight: number
 
     if (containerAspect > videoAspect) {
-      // Container is wider: video is constrained by height
       displayHeight = containerRect.height
       displayWidth = displayHeight * videoAspect
     } else {
-      // Container is taller: video is constrained by width
       displayWidth = containerRect.width
       displayHeight = displayWidth / videoAspect
     }
 
-    // Save existing drawing content
-    const oldWidth = canvas.width
-    const oldHeight = canvas.height
-    let imageData: ImageData | null = null
-
-    if (oldWidth > 0 && oldHeight > 0) {
-      if (!offscreenRef.current) {
-        offscreenRef.current = document.createElement("canvas")
-      }
-      const offscreen = offscreenRef.current
-      offscreen.width = oldWidth
-      offscreen.height = oldHeight
-      const offCtx = offscreen.getContext("2d")
-      if (offCtx) {
-        offCtx.drawImage(canvas, 0, 0)
-        imageData = offCtx.getImageData(0, 0, oldWidth, oldHeight)
-      }
+    // Initialise the fixed-resolution backing canvas on first call
+    if (!backingRef.current) {
+      backingRef.current = document.createElement("canvas")
+      backingRef.current.width = videoWidth
+      backingRef.current.height = videoHeight
+      backingSize.current = { width: videoWidth, height: videoHeight }
     }
 
-    // Resize canvas to match displayed video size
+    // Resize the visible canvas to match the displayed video area
     canvas.width = displayWidth
     canvas.height = displayHeight
     canvas.style.width = `${displayWidth}px`
@@ -78,23 +70,21 @@ export function AnnotationCanvas({
     canvas.style.left = `${offsetX}px`
     canvas.style.top = `${offsetY}px`
 
-    // Restore drawing content scaled to new size
-    if (imageData && oldWidth > 0 && oldHeight > 0) {
-      const offscreen = offscreenRef.current!
-      const ctx = canvas.getContext("2d")
-      if (ctx) {
-        ctx.drawImage(
-          offscreen,
-          0,
-          0,
-          oldWidth,
-          oldHeight,
-          0,
-          0,
-          displayWidth,
-          displayHeight
-        )
-      }
+    // Repaint from the backing canvas (always the source of truth)
+    const backing = backingRef.current
+    const ctx = canvas.getContext("2d")
+    if (ctx && backing.width > 0 && backing.height > 0) {
+      ctx.drawImage(
+        backing,
+        0,
+        0,
+        backing.width,
+        backing.height,
+        0,
+        0,
+        displayWidth,
+        displayHeight
+      )
     }
   }, [containerRef, videoRef])
 
@@ -118,13 +108,11 @@ export function AnnotationCanvas({
     }
   }, [containerRef, videoRef, syncCanvasSize])
 
-  // Expose clearCanvas via a global ref for the toolbar
+  // Register clearCanvas with the annotation saga
   useEffect(() => {
-    ;(window as unknown as Record<string, () => void>).__clearAnnotationCanvas =
-      clearCanvas
+    registerClearCanvas(clearCanvas)
     return () => {
-      delete (window as unknown as Record<string, () => void>)
-        .__clearAnnotationCanvas
+      unregisterClearCanvas()
     }
   }, [clearCanvas])
 

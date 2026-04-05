@@ -41,6 +41,9 @@ const annotationSlice = createSlice({
     setAnnotating(state, action: PayloadAction<boolean>) {
       state.isAnnotating = action.payload
     },
+    clearAnnotations() {
+      // Handled by annotationSaga — no state change needed
+    },
   },
 })
 
@@ -50,6 +53,7 @@ export const {
   setStrokeWidth,
   toggleAnnotating,
   setAnnotating,
+  clearAnnotations,
 } = annotationSlice.actions
 
 export default annotationSlice.reducer
