@@ -33,21 +33,22 @@ The annotation system uses a **two-layer architecture**:
 
 1. **Video layer** — A `<video>` element displays the screen share stream with `object-fit: contain`, ensuring the video maintains its aspect ratio within the container.
 
-2. **Canvas overlay** — A `<canvas>` is absolutely positioned on top of the video. Its dimensions are calculated to exactly match the *displayed* video area (not the container), accounting for letterboxing/pillarboxing from aspect ratio differences.
+2. **Canvas overlay** — A `<canvas>` is absolutely positioned on top of the video. Its dimensions are calculated to exactly match the _displayed_ video area (not the container), accounting for letterboxing/pillarboxing from aspect ratio differences.
 
 ### Scaling on Resize
 
 - A `ResizeObserver` watches the container element for size changes.
-- On resize, the canvas saves its current content to an offscreen canvas, resizes to match the new displayed video dimensions, then restores the content scaled to the new size.
-- Drawing coordinates are transformed from screen space to canvas space using `(clientPos - canvasRect) / displaySize * canvasResolution`, ensuring annotations remain aligned regardless of CSS scaling.
+- A **backing canvas** (offscreen, fixed at video resolution) is the source of truth for all drawn strokes. Every stroke is rendered to both the backing canvas and the visible canvas simultaneously.
+- On resize, the visible canvas is resized to match the new displayed video dimensions, then repainted from the backing canvas (scaled to fit).
+- Drawing coordinates are transformed from screen space to backing-canvas space using `(clientPos - canvasRect) / displaySize * backingResolution`, ensuring annotations remain aligned regardless of CSS scaling.
 
 ### Drawing Modes
 
-| Tool        | Composite Operation  | Appearance                  |
-|-------------|---------------------|-----------------------------|
-| Pen         | `source-over`       | Solid stroke                |
-| Highlighter | `source-over`       | Semi-transparent (0.3 alpha)|
-| Eraser      | `destination-out`   | Removes drawn content       |
+| Tool        | Composite Operation | Appearance                   |
+| ----------- | ------------------- | ---------------------------- |
+| Pen         | `source-over`       | Solid stroke                 |
+| Highlighter | `source-over`       | Semi-transparent (0.3 alpha) |
+| Eraser      | `destination-out`   | Removes drawn content        |
 
 ## Key Architectural Decisions
 
@@ -70,7 +71,8 @@ src/
 │   ├── rootSaga.ts           — Root saga
 │   ├── screenShareSlice.ts   — Screen share state (isSharing, error)
 │   ├── screenShareSaga.ts    — Async screen share logic + stream holder
-│   └── annotationSlice.ts    — Tool, color, width, annotation mode
+│   ├── annotationSlice.ts    — Tool, color, width, annotation mode
+│   └── annotationSaga.ts     — Bridges Redux actions to canvas (clear)
 ├── components/
 │   ├── ScreenShareView.tsx   — Video + canvas container
 │   ├── AnnotationCanvas.tsx  — Canvas overlay with resize handling
@@ -78,7 +80,7 @@ src/
 │   ├── theme-provider.tsx    — Dark/light mode
 │   └── ui/                   — shadcn/ui primitives
 ├── hooks/
-│   └── useCanvasDrawing.ts   — Drawing logic (pen, highlighter, eraser)
+│   └── useCanvasDrawing.ts   — Dual-canvas drawing logic (pen, highlighter, eraser)
 ├── App.tsx                   — Main layout + keyboard shortcuts
 └── main.tsx                  — Entry point with providers
 ```
