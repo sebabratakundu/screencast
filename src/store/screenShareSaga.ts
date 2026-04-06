@@ -1,4 +1,12 @@
-import { call, put, take, takeLatest, fork, cancel } from "redux-saga/effects"
+import {
+  call,
+  put,
+  take,
+  takeLatest,
+  fork,
+  cancel,
+  select,
+} from "redux-saga/effects"
 import type { Task } from "redux-saga"
 import {
   startScreenShare,
@@ -9,13 +17,8 @@ import {
 } from "./screenShareSlice"
 import { setAnnotating } from "./annotationSlice"
 
-let currentStream: MediaStream | null = null
-
-export function getStream(): MediaStream | null {
-  return currentStream
-}
-
 function* watchStreamEnd(): Generator {
+  const currentStream = yield select((state) => state.screenShare.stream)
   if (!currentStream) return
 
   const track = currentStream.getVideoTracks()[0]
@@ -25,7 +28,6 @@ function* watchStreamEnd(): Generator {
     track.addEventListener("ended", () => resolve(), { once: true })
   })
 
-  currentStream = null
   yield put(streamEnded())
   yield put(setAnnotating(false))
 }
@@ -33,11 +35,10 @@ function* watchStreamEnd(): Generator {
 function* handleStartScreenShare(): Generator {
   try {
     const stream: MediaStream = (yield call(() =>
-      navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }),
+      navigator.mediaDevices.getDisplayMedia({ video: true, audio: false })
     )) as MediaStream
 
-    currentStream = stream
-    yield put(startScreenShareSuccess())
+    yield put(startScreenShareSuccess(stream))
 
     const watchTask: Task = (yield fork(watchStreamEnd)) as Task
 
@@ -46,10 +47,9 @@ function* handleStartScreenShare(): Generator {
     yield cancel(watchTask)
 
     stream.getTracks().forEach((t) => t.stop())
-    currentStream = null
+    yield put(streamEnded())
     yield put(setAnnotating(false))
   } catch (err) {
-    currentStream = null
     const message =
       err instanceof Error ? err.message : "Failed to start screen sharing"
     yield put(startScreenShareFailure(message))

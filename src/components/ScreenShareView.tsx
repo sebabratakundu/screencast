@@ -1,7 +1,6 @@
 import { useRef, useEffect } from "react"
 import { useSelector } from "react-redux"
 import type { RootState } from "@/store"
-import { getStream } from "@/store/screenShareSaga"
 import { AnnotationCanvas } from "./AnnotationCanvas"
 
 export function ScreenShareView() {
@@ -10,13 +9,13 @@ export function ScreenShareView() {
   const isSharing = useSelector(
     (state: RootState) => state.screenShare.isSharing
   )
+  const stream = useSelector((state: RootState) => state.screenShare.stream)
 
   useEffect(() => {
     const video = videoRef.current
     if (!video) return
 
     if (isSharing) {
-      const stream = getStream()
       if (stream) {
         video.srcObject = stream
         video.play().catch(() => {})
@@ -24,7 +23,7 @@ export function ScreenShareView() {
     } else {
       video.srcObject = null
     }
-  }, [isSharing])
+  }, [isSharing, stream])
 
   if (!isSharing) {
     return (
