@@ -56,11 +56,9 @@ The annotation system uses a **two-layer architecture**:
 
 2. **Redux-Saga for async media flows** — Screen share start/stop and permission handling are managed by sagas. The saga forks a watcher for the stream's `ended` event (when user clicks "Stop sharing" in the browser UI), ensuring cleanup happens automatically.
 
-3. **Stream stored outside Redux** — The `MediaStream` object is kept in a module-level variable (`screenShareSaga.ts`) rather than in the Redux store, since it's non-serializable. Components access it via an exported `getStream()` function.
+3. **Pointer events for cross-device input** — All drawing uses `PointerEvent` listeners with `setPointerCapture`, which unifies mouse, touch, and pen input into a single code path.
 
-4. **Pointer events for cross-device input** — All drawing uses `PointerEvent` listeners with `setPointerCapture`, which unifies mouse, touch, and pen input into a single code path.
-
-5. **Keyboard shortcut** — Press `A` to toggle annotation mode (only active during screen sharing). Press `D` to toggle dark/light mode.
+4. **Keyboard shortcut** — Press `A` to toggle annotation mode (only active during screen sharing). Press `D` to toggle dark/light mode.
 
 ## Project Structure
 
